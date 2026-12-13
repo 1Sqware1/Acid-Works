@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/gdamore/tcell/v2"
+	"strings"
 )
 
 type Track struct {
@@ -14,6 +15,8 @@ type App struct {
 	tracks []Track
 	selected int
 	currentPage string
+	inputMode   string
+	inputBuffer string
 }
 
 func main() {
@@ -58,28 +61,85 @@ func (app *App) run() {
 }
 
 func (app *App) handleKey(event *tcell.EventKey) {
+	// Обработка режима переименования
+	if app.inputMode == "rename" {
+		switch event.Key() {
+			case tcell.KeyEnter:
+				name := strings.TrimSpace(app.inputBuffer)
+				if name != "" && len(app.tracks) > 0 {
+					app.tracks[app.selected].Name = name
+				}
+				app.inputMode = ""
+				app.inputBuffer = ""
+
+			case tcell.KeyEscape:
+				app.inputMode = ""
+				app.inputBuffer = ""
+
+			case tcell.KeyBackspace, tcell.KeyBackspace2:
+				runes := []rune(app.inputBuffer)
+				if len(runes) > 0 {
+					app.inputBuffer = string(runes[:len(runes)-1])
+				}
+
+			case tcell.KeyRune:
+				app.inputBuffer += string(event.Rune())
+		}
+		return
+	}
+
 	switch event.Key() {
-	case tcell.KeyCtrlC:
-		app.screen.Fini()
-		panic("exit")
+		case tcell.KeyCtrlC:
+			app.screen.Fini()
+			panic("exit")
 
-	case tcell.KeyEscape:
-		app.currentPage = "main"
+		case tcell.KeyEscape:
+			app.currentPage = "main"
 
-	case tcell.KeyUp:
-		if app.currentPage == "main" && app.selected > 0 {
-			app.selected--
-		}
+		case tcell.KeyUp:
+			if app.currentPage == "main" && app.selected > 0 {
+				app.selected--
+			}
 
-	case tcell.KeyDown:
-		if app.currentPage == "main" && app.selected < len(app.tracks)-1 {
-			app.selected++
-		}
+		case tcell.KeyDown:
+			if app.currentPage == "main" && app.selected < len(app.tracks)-1 {
+				app.selected++
+			}
 
-	case tcell.KeyEnter:
-		if app.currentPage == "main" {
-			app.currentPage = "track"
-		}
+		case tcell.KeyEnter:
+			if app.currentPage == "main" && len(app.tracks) > 0 {
+				app.currentPage = "track"
+			}
+
+		case tcell.KeyDelete:
+			if app.currentPage == "main" && len(app.tracks) > 0 {
+				app.tracks = append(
+					app.tracks[:app.selected],
+			app.tracks[app.selected+1:]...,
+				)
+
+				if app.selected >= len(app.tracks) && app.selected > 0 {
+					app.selected--
+				}
+			}
+
+		case tcell.KeyRune:
+			switch event.Rune() {
+				case 'n', 'N':
+					if app.currentPage == "main" {
+						app.tracks = append(app.tracks, Track{
+							Name: "New Track",
+							Type: "Synth",
+						})
+						app.selected = len(app.tracks) - 1
+					}
+
+				case 'r', 'R':
+					if app.currentPage == "main" && len(app.tracks) > 0 {
+						app.inputMode = "rename"
+						app.inputBuffer = app.tracks[app.selected].Name
+					}
+			}
 	}
 }
 
@@ -113,7 +173,14 @@ func (app *App) draw() {
 	app.putText(2, 0, "AcidWorks", accent)
 	app.putText(width-14, 0, "BPM: 174", normal)
 
-	app.drawHorizontal(0, width, 1, border)
+	if app.inputMode == "rename" {
+		app.putText(
+			2,
+	      height-3,
+	      "Rename: "+app.inputBuffer+"_",
+	      accent,
+		)
+	}
 
 	if app.currentPage == "main" {
 		app.drawMain(normal, accent, border)
@@ -123,7 +190,7 @@ func (app *App) draw() {
 
 	app.drawHorizontal(0, width, height-2, border)
 	app.putText(2, height-1,
-		"↑↓ Navigate  |  Enter Select  |  Esc Back  |  Ctrl+C Exit",
+		"↑↓ Navigate | Enter Select | N New | R Rename | Del Remove | Esc Back | Ctrl+C Exit",
 		normal)
 
 	app.screen.Show()
