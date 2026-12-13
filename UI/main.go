@@ -77,6 +77,16 @@ func (app *App) handleKey(event *tcell.EventKey) {
 func (app *App) draw() {
 	width, height := app.screen.Size()
 
+	if width < 40 || height < 12 {
+	app.screen.Clear()
+
+	style := tcell.StyleDefault.Foreground(tcell.ColorYellow).Background(tcell.ColorBlack)
+	app.putText(1, 1, "Terminal to small!11!! DDDDD:", style)
+	app.screen.Show()
+	return
+	}
+
+
 	app.screen.Clear()
 
 	normal := tcell.StyleDefault.
