@@ -4,10 +4,15 @@ import (
 	"github.com/gdamore/tcell/v2"
 )
 
+type Track struct {
+	Name string
+	Type string
+}
+
 type App struct {
-	screen      tcell.Screen
-	tracks      []string
-	selected    int
+	screen tcell.Screen
+	tracks []Track
+	selected int
 	currentPage string
 }
 
@@ -24,7 +29,11 @@ func main() {
 
 	app := App{
 		screen:      screen,
-		tracks:      []string{"Drums", "Bass", "Lead"},
+		tracks: []Track{
+			{Name: "Drums", Type: "Drum"},
+			{Name: "Bass", Type: "Synth"},
+			{Name: "Lead", Type: "Synth"},
+		},
 		selected:    0,
 		currentPage: "main",
 	}
@@ -138,13 +147,13 @@ func (app *App) drawMain(normal, accent, border tcell.Style) {
 			prefix = "> "
 		}
 
-		app.putText(2, 4+i, prefix+track, style)
+		app.putText(2, 4+i, prefix+track.Name, style)
 	}
 }
 
 func (app *App) drawTrack(normal, accent tcell.Style) {
 	app.putText(2, 2, "TRACK EDITOR", accent)
-	app.putText(2, 4, "Selected track: "+app.tracks[app.selected], normal)
+	app.putText(2, 4, "Selected track: "+app.tracks[app.selected].Name, normal)
 	app.putText(2, 6, "Track editing will be implemented later.", normal)
 }
 
