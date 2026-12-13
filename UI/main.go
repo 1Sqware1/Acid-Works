@@ -39,38 +39,38 @@ func (app *App) run() {
 		event := app.screen.PollEvent()
 
 		switch event := event.(type) {
-			case *tcell.EventKey:
-				app.handleKey(event)
+		case *tcell.EventKey:
+			app.handleKey(event)
 
-			case *tcell.EventResize:
-				app.screen.Sync()
+		case *tcell.EventResize:
+			app.screen.Sync()
 		}
 	}
 }
 
 func (app *App) handleKey(event *tcell.EventKey) {
 	switch event.Key() {
-		case tcell.KeyCtrlC:
-			app.screen.Fini()
-			panic("exit")
+	case tcell.KeyCtrlC:
+		app.screen.Fini()
+		panic("exit")
 
-		case tcell.KeyEscape:
-			app.currentPage = "main"
+	case tcell.KeyEscape:
+		app.currentPage = "main"
 
-		case tcell.KeyUp:
-			if app.currentPage == "main" && app.selected > 0 {
-				app.selected--
-			}
+	case tcell.KeyUp:
+		if app.currentPage == "main" && app.selected > 0 {
+			app.selected--
+		}
 
-		case tcell.KeyDown:
-			if app.currentPage == "main" && app.selected < len(app.tracks)-1 {
-				app.selected++
-			}
+	case tcell.KeyDown:
+		if app.currentPage == "main" && app.selected < len(app.tracks)-1 {
+			app.selected++
+		}
 
-		case tcell.KeyEnter:
-			if app.currentPage == "main" {
-				app.currentPage = "track"
-			}
+	case tcell.KeyEnter:
+		if app.currentPage == "main" {
+			app.currentPage = "track"
+		}
 	}
 }
 
@@ -78,29 +78,28 @@ func (app *App) draw() {
 	width, height := app.screen.Size()
 
 	if width < 40 || height < 12 {
-	app.screen.Clear()
+		app.screen.Clear()
 
-	style := tcell.StyleDefault.Foreground(tcell.ColorYellow).Background(tcell.ColorBlack)
-	app.putText(1, 1, "Terminal to small!11!! DDDDD:", style)
-	app.screen.Show()
-	return
+		style := tcell.StyleDefault.Foreground(tcell.ColorYellow).Background(tcell.ColorBlack)
+		app.putText(1, 1, "Terminal to small!11!! DDDDD:", style)
+		app.screen.Show()
+		return
 	}
-
 
 	app.screen.Clear()
 
 	normal := tcell.StyleDefault.
-	Foreground(tcell.ColorWhite).
-	Background(tcell.ColorBlack)
+		Foreground(tcell.ColorWhite).
+		Background(tcell.ColorBlack)
 
 	accent := tcell.StyleDefault.
-	Foreground(tcell.ColorGreen).
-	Background(tcell.ColorBlack).
-	Bold(true)
+		Foreground(tcell.ColorGreen).
+		Background(tcell.ColorBlack).
+		Bold(true)
 
 	border := tcell.StyleDefault.
-	Foreground(tcell.ColorGray).
-	Background(tcell.ColorBlack)
+		Foreground(tcell.ColorGray).
+		Background(tcell.ColorBlack)
 
 	app.putText(2, 0, "AcidWorks", accent)
 	app.putText(width-14, 0, "BPM: 174", normal)
@@ -115,8 +114,8 @@ func (app *App) draw() {
 
 	app.drawHorizontal(0, width, height-2, border)
 	app.putText(2, height-1,
-		    "↑↓ Navigate  |  Enter Select  |  Esc Back  |  Ctrl+C Exit",
-		    normal)
+		"↑↓ Navigate  |  Enter Select  |  Esc Back  |  Ctrl+C Exit",
+		normal)
 
 	app.screen.Show()
 }
@@ -150,8 +149,16 @@ func (app *App) drawTrack(normal, accent tcell.Style) {
 }
 
 func (app *App) putText(x, y int, text string, style tcell.Style) {
+	width, height := app.screen.Size()
+
+	if y < 0 || y >= height {
+		return
+	}
+
 	for _, char := range text {
-		app.screen.SetContent(x, y, char, nil, style)
+		if x >= 0 && x < width {
+			app.screen.SetContent(x, y, char, nil, style)
+		}
 		x++
 	}
 }
